@@ -8670,6 +8670,7 @@ local function registerSettingsUI()
 			cfg.enabled = val and true or false
 			if UF.Refresh then UF.Refresh() end
 			if UF.StopEventsIfInactive then UF.StopEventsIfInactive() end
+			if UF.BossTarget and UF.BossTarget.ApplyConfig then UF.BossTarget.ApplyConfig() end
 			refreshEditModeFrame("boss")
 			if val == false then
 				addon.variables.requireReload = true
@@ -8678,6 +8679,134 @@ local function registerSettingsUI()
 		end,
 		parentSection = expandable,
 	})
+
+	local BossTarget = UF.BossTarget
+	if BossTarget then
+		local function btCfg() return BossTarget.GetConfig() end
+		local function btDefaults() return BossTarget.GetDefaults() end
+		local function applyBT()
+			if BossTarget.ApplyConfig then BossTarget.ApplyConfig() end
+		end
+
+		local btEnable = addon.functions.SettingsCreateCheckbox(cUF, {
+			var = "ufEnableBossTarget",
+			text = L["UFBossTargetEnable"] or "Enable boss target frames",
+			desc = L["UFBossTargetEnableDesc"] or "Show a small frame next to each boss frame with that boss's current target.",
+			default = btDefaults().enabled,
+			get = function() return btCfg().enabled == true end,
+			func = function(val)
+				btCfg().enabled = val and true or false
+				applyBT()
+			end,
+			parentSection = expandable,
+		})
+		local btParentEl = btEnable and btEnable.element
+		local function btParentCheck() return btCfg().enabled == true end
+
+		addon.functions.SettingsCreateSlider(cUF, {
+			var = "ufBossTargetWidth",
+			text = L["UFBossTargetWidth"] or "Boss target width",
+			get = function() return btCfg().width or btDefaults().width end,
+			set = function(value)
+				btCfg().width = math.floor(tonumber(value) or btDefaults().width)
+				applyBT()
+			end,
+			min = 60,
+			max = 260,
+			step = 1,
+			default = btDefaults().width,
+			parent = true,
+			element = btParentEl,
+			parentCheck = btParentCheck,
+			parentSection = expandable,
+		})
+		addon.functions.SettingsCreateSlider(cUF, {
+			var = "ufBossTargetHealthHeight",
+			text = L["UFBossTargetHealthHeight"] or "Boss target health height",
+			get = function() return btCfg().healthHeight or btDefaults().healthHeight end,
+			set = function(value)
+				btCfg().healthHeight = math.floor(tonumber(value) or btDefaults().healthHeight)
+				applyBT()
+			end,
+			min = 8,
+			max = 40,
+			step = 1,
+			default = btDefaults().healthHeight,
+			parent = true,
+			element = btParentEl,
+			parentCheck = btParentCheck,
+			parentSection = expandable,
+		})
+		addon.functions.SettingsCreateSlider(cUF, {
+			var = "ufBossTargetFontSize",
+			text = L["UFBossTargetFontSize"] or "Boss target font size",
+			get = function() return btCfg().fontSize or btDefaults().fontSize end,
+			set = function(value)
+				btCfg().fontSize = math.floor(tonumber(value) or btDefaults().fontSize)
+				applyBT()
+			end,
+			min = 6,
+			max = 24,
+			step = 1,
+			default = btDefaults().fontSize,
+			parent = true,
+			element = btParentEl,
+			parentCheck = btParentCheck,
+			parentSection = expandable,
+		})
+		addon.functions.SettingsCreateSlider(cUF, {
+			var = "ufBossTargetOffsetX",
+			text = L["UFBossTargetOffsetX"] or "Boss target X offset",
+			get = function() return btCfg().offsetX or btDefaults().offsetX end,
+			set = function(value)
+				btCfg().offsetX = math.floor(tonumber(value) or 0)
+				applyBT()
+			end,
+			min = -200,
+			max = 200,
+			step = 1,
+			default = btDefaults().offsetX,
+			parent = true,
+			element = btParentEl,
+			parentCheck = btParentCheck,
+			parentSection = expandable,
+		})
+		addon.functions.SettingsCreateSlider(cUF, {
+			var = "ufBossTargetOffsetY",
+			text = L["UFBossTargetOffsetY"] or "Boss target Y offset",
+			get = function() return btCfg().offsetY or btDefaults().offsetY end,
+			set = function(value)
+				btCfg().offsetY = math.floor(tonumber(value) or 0)
+				applyBT()
+			end,
+			min = -200,
+			max = 200,
+			step = 1,
+			default = btDefaults().offsetY,
+			parent = true,
+			element = btParentEl,
+			parentCheck = btParentCheck,
+			parentSection = expandable,
+		})
+		addon.functions.SettingsCreateCheckbox(cUF, {
+			var = "ufBossTargetUseClassColor",
+			text = L["UFBossTargetUseClassColor"] or "Use class color for player targets",
+			default = btDefaults().useClassColor,
+			get = function()
+				local v = btCfg().useClassColor
+				if v == nil then return btDefaults().useClassColor end
+				return v == true
+			end,
+			func = function(val)
+				btCfg().useClassColor = val and true or false
+				applyBT()
+			end,
+			parent = true,
+			element = btParentEl,
+			parentCheck = btParentCheck,
+			parentSection = expandable,
+		})
+	end
 
 	local function ensureStandalonePrivateAuraConfig()
 		addon.db = addon.db or {}
