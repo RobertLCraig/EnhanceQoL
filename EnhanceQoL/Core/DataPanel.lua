@@ -842,6 +842,33 @@ local function queueSecureUpdate(data)
 	pendingSecureFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
 end
 
+-- Panels that need a Refresh() retry once combat ends (deferred to avoid
+-- protected-frame violations on streams whose buttons inherit secure state).
+local pendingPanelRefresh = {}
+local pendingPanelRefreshFrame
+
+local function queuePanelRefresh(panel, force)
+	if not panel then return end
+	local entry = pendingPanelRefresh[panel]
+	if entry then
+		if force then entry.force = true end
+	else
+		pendingPanelRefresh[panel] = { force = force == true }
+	end
+	if not pendingPanelRefreshFrame then
+		pendingPanelRefreshFrame = CreateFrame("Frame")
+		pendingPanelRefreshFrame:SetScript("OnEvent", function()
+			if InCombatLockdown and InCombatLockdown() then return end
+			for p, info in pairs(pendingPanelRefresh) do
+				pendingPanelRefresh[p] = nil
+				if p.Refresh then p:Refresh(info.force) end
+			end
+			if not next(pendingPanelRefresh) then pendingPanelRefreshFrame:UnregisterEvent("PLAYER_REGEN_ENABLED") end
+		end)
+	end
+	pendingPanelRefreshFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+end
+
 local function payloadHasSecureParts(payload)
 	if not payload or not payload.parts then return false end
 	for _, part in ipairs(payload.parts) do
@@ -2128,6 +2155,13 @@ function DataPanel.Create(id, name, existingOnly)
 	end
 
 	function panel:Refresh(force)
+		-- Buttons may inherit protected status (secure children, secure attributes).
+		-- Defer the entire layout pass until combat ends to avoid ADDON_ACTION_BLOCKED
+		-- on Show/ClearAllPoints/SetWidth/SetPoint.
+		if InCombatLockdown and InCombatLockdown() then
+			queuePanelRefresh(self, force)
+			return
+		end
 		local visible = {}
 		for _, name in ipairs(self.order) do
 			local data = self.streams[name]
