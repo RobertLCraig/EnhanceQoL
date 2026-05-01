@@ -17,6 +17,7 @@ local L = LibStub("AceLocale-3.0"):GetLocale("EnhanceQoL", true)
 local After = C_Timer and C_Timer.After
 local NewTicker = C_Timer and C_Timer.NewTicker
 local LSM = LibStub and LibStub("LibSharedMedia-3.0", true)
+local issecretvalue = _G.issecretvalue
 
 local MAX_BOSS_FRAMES = 5
 local UPDATE_INTERVAL = 0.2
@@ -170,18 +171,21 @@ local function updateOne(i)
 		f.health:SetValue(0)
 		return
 	end
-	local hp = UnitHealth(unit) or 0
-	local hpMax = UnitHealthMax(unit) or 0
-	if hpMax > 0 then
+	local hp = UnitHealth(unit)
+	local hpMax = UnitHealthMax(unit)
+	local hpSecret = issecretvalue and issecretvalue(hp)
+	local maxSecret = issecretvalue and issecretvalue(hpMax)
+	if maxSecret then
+		f.health:SetMinMaxValues(0, hpMax or 1)
+	elseif type(hpMax) == "number" and hpMax > 0 then
 		f.health:SetMinMaxValues(0, hpMax)
-		f.health:SetValue(hp)
 	else
 		f.health:SetMinMaxValues(0, 1)
-		f.health:SetValue(hp > 0 and 1 or 0)
 	end
+	f.health:SetValue(hp or 0)
 	applyHealthColor(f, unit)
 	f.nameText:SetText(UnitName(unit) or "")
-	if hpMax > 0 then
+	if not hpSecret and not maxSecret and type(hp) == "number" and type(hpMax) == "number" and hpMax > 0 then
 		local pct = math.floor((hp / hpMax) * 100 + 0.5)
 		f.hpText:SetText(("%s  %d%%"):format(shortNumber(hp), pct))
 	else
